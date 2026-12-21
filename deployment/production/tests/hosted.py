@@ -22,6 +22,29 @@ def call(session,*args,input=None):
  return payload['data']
 
 
+def verify_odoo_menu_visibility(session):
+ """Exercise the normal menu path; API-readable records alone are insufficient."""
+ def click(role,label,launcher=False):
+  snapshot=call(session,'snapshot','-i','-c')
+  matches=[ref for ref,value in snapshot['refs'].items()if value.get('role')==role and value.get('name')==label]
+  if not matches or (len(matches)!=1 and not launcher):raise AssertionError('Expected a unique native menu control: '+label)
+  # The current app title also has menuitem semantics; the opened launcher is last.
+  call(session,'click','@'+(matches[-1]if launcher else matches[0]))
+ call(session,'click','.o_navbar_apps_menu button')
+ click('menuitem','Akuntansi',launcher=True)
+ call(session,'wait','--fn',"document.querySelectorAll('.o_kanban_renderer .o_kanban_record').length>0")
+ dashboard=call(session,'eval','--stdin',input="({journalNames:[...document.querySelectorAll('.o_kanban_renderer .o_kanban_record')].map(x=>x.querySelector('a')?.innerText).filter(Boolean)})")['result']
+ assert 'Zahir Trial Sales' in dashboard['journalNames']and 'Zahir Trial Purchases'in dashboard['journalNames']
+ click('button','Pelanggan');click('menuitem','Faktur')
+ call(session,'wait','--fn',"document.querySelectorAll('.o_list_renderer .o_data_row').length>0 && (document.querySelector('.o_pager')?.innerText||'').includes('/')")
+ result=call(session,'eval','--stdin',input="({url:location.href,rows:document.querySelectorAll('.o_data_row').length,total:Number(document.querySelector('.o_pager')?.innerText.split('/').at(-1).replace(/[^0-9]/g,'')),company:document.querySelector('.o_switch_company_menu')?.innerText.trim()})")['result']
+ assert result['company']=='PT EBM'and result['rows']>0 and result['total']>=6188
+ result['imported_journals_visible']=True
+ private_json(STATE/'zeabur-production/odoo-normal-menu-visibility.private.json',result)
+ screenshot=call(session,'screenshot');target=STATE/'zeabur-production/odoo-full-invoice-list.private.png';shutil.copyfile(screenshot['path'],target);target.chmod(0o600)
+ return result
+
+
 def run():
  state=STATE/'full-gdb-20261218';cases=[];cleanup={};credentials=load_pdf_credentials()
  for app in ['erpnext','odoo']:
@@ -50,6 +73,7 @@ def run():
    else:
     proof=evaluate("(async()=>{let r=await fetch('/web/session/get_session_info',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({jsonrpc:'2.0',method:'call',params:{},id:1})});let d=(await r.json()).result;return {db:d.db,lang:d.user_context.lang}})()")
     assert proof['db']=='accounting_full_gdb_20261218' and proof['lang']=='id_ID'
+    verify_odoo_menu_visibility(session);cases.append({'name':'odoo full GDB invoices reachable through native Accounting menus','status':'passed'})
     def rpc(model,method,args):
      return evaluate("(async()=>{let r=await fetch('/web/dataset/call_kw/"+model+'/'+method+"',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify("+json.dumps({'jsonrpc':'2.0','method':'call','params':{'model':model,'method':method,'args':args,'kwargs':{'context':{'allowed_company_ids':[1,2]}}},'id':1})+")});let d=await r.json();return {error:!!d.error,result:d.result}})()")
     r=rpc('account.move','read',[[refs['budi']['id']],['state','partner_id','amount_total','amount_residual','x_gdb_reference']]);assert not r['error'];r=r['result'][0]
@@ -74,8 +98,10 @@ def run():
    # Native dataset selection must retain original Finance login too.
    if app=='erpnext':call(session,'open',base+'/original-trial')
    else:call(session,'open',base+'/original-trial')
+   if app=='odoo':
+    call(session,'wait','--fn',"new URL(location.href).searchParams.get('db')==='accounting_trial' && !!document.querySelector('input[name=password]') && !document.querySelector('.o_main_navbar')");call(session,'snapshot','-i')
    call(session,'auth','save',session,'--url',base+('/login' if app=='erpnext' else '/web/login?db=accounting_trial'),'--username',login['username'],'--password-stdin','--username-selector','#login_email' if app=='erpnext' else 'input[name=login]','--password-selector','#login_password' if app=='erpnext' else 'input[name=password]','--submit-selector','.es-button' if app=='erpnext' else 'button[type=submit]',input=login['password'])
-   call(session,'auth','login',session);call(session,'wait','--fn',"!!window.frappe?.boot?.user && frappe.session.user!=='Guest' && typeof frappe.call==='function'" if app=='erpnext' else "!!document.querySelector('.o_main_navbar')");call(session,'snapshot','-i')
+   call(session,'auth','login',session,*(['--no-navigate']if app=='odoo'else[]));call(session,'wait','--fn',"!!window.frappe?.boot?.user && frappe.session.user!=='Guest' && typeof frappe.call==='function'" if app=='erpnext' else "!!document.querySelector('.o_main_navbar')");call(session,'snapshot','-i')
    if app=='erpnext':assert evaluate("frappe.boot.sitename")=='erpnext-trial.easyrentbali.com'
    else:
     old=evaluate("(async()=>{let r=await fetch('/web/session/get_session_info',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({jsonrpc:'2.0',method:'call',params:{},id:1})});return (await r.json()).result.db})()");assert old=='accounting_trial'

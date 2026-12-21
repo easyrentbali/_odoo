@@ -90,3 +90,21 @@ original database setting, while the destination file flag pauses execution.
 For a running destination, the narrow command
 `configure_destination.py erpnext --pause-live-schedulers` changes these two
 configuration flags only. Do not enable unattended jobs during recovery.
+
+## Finding the full GDB records in Odoo
+
+Open https://odoo.intra.easyrentbali.com/full-data and sign in with the existing
+Finance/admin account. Select **PT EBM** in the company selector. The first page
+may be Discuss; use the app menu → **Akuntansi → Pelanggan → Faktur**. The direct
+invoice route after login is https://odoo.intra.easyrentbali.com/odoo/customer-invoices.
+The migrated PT EBM books contain 6,188 posted customer invoices and 753 posted
+vendor bills. The invoice list also contains a separately labelled unposted
+illustration. PT AIZE is the illustrative company, with no imported EBM ledger.
+
+The dashboard's built-in **Penjualan** and **Pembelian** journals are empty;
+imported documents use **Zahir Trial Sales**, **Zahir Trial Purchases** and
+**Zahir Trial Journal**, retained legacy journal names within the full database.
+These cards appear farther down the dashboard. A journal-specific empty screen
+does not establish missing source data. The normal invoice menu shows all
+permitted journals; check the selected company, dataset and active filters.
+No data reimport or journal renaming is required to reach these records.

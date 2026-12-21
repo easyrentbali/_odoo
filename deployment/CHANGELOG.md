@@ -15,3 +15,9 @@ Final migration recovery:four database and two file archives independently resto
 ## 1.0.0-zeabur.4 /2026-12-21
 
 Pause both destination ERP schedulers without changing native database preferences, credentials or financial records. Package and verify the pre-start safety overlay on isolated restored files;16offline guard tests pass.
+
+## 1.0.0-zeabur.5 /2026-12-21
+
+Verify full GDB visibility through the native Accounting dashboard and customer
+invoice menus. Document the retained legacy journal labels and PT EBM selection;
+no database, journal metadata or financial records changed.
