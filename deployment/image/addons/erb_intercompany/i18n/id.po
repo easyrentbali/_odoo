@@ -1,0 +1,72 @@
+msgid ""
+msgstr ""
+"Project-Id-Version: Easy Rent Intercompany Drafts 19.0\n"
+"Language: id\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Plural-Forms: nplurals=1; plural=0;\n"
+
+#. module: erb_intercompany
+#: model:ir.model.fields,field_description:erb_intercompany.field_account_move__erb_intercompany_source_id
+msgid "Automatic source invoice"
+msgstr "Faktur sumber otomatis"
+
+#. module: erb_intercompany
+#: model:ir.model.fields,field_description:erb_intercompany.field_account_move__erb_intercompany_rule_id
+msgid "Automatic company pair"
+msgstr "Aturan pasangan perusahaan"
+
+#. module: erb_intercompany
+#: model:ir.model.fields,field_description:erb_intercompany.field_account_move__erb_intercompany_counterpart_id
+msgid "Automatic counterpart bill"
+msgstr "Tagihan lawan otomatis"
+
+#. module: erb_intercompany
+#: model:ir.model.fields,field_description:erb_intercompany.field_account_move__erb_intercompany_counterpart_ids
+msgid "Automatic counterpart bills"
+msgstr "Tagihan lawan otomatis"
+
+#. module: erb_intercompany
+#: model:ir.actions.act_window,name:erb_intercompany.erb_ic_rule_action
+#: model:ir.ui.menu,name:erb_intercompany.erb_ic_rule_menu
+msgid "Automatic Intercompany Pairs"
+msgstr "Aturan Antarperusahaan Otomatis"
+
+#. module: erb_intercompany
+#: model_terms:ir.ui.view,arch_db:erb_intercompany.erb_ic_move_form
+msgid "Automatic intercompany documents"
+msgstr "Dokumen antarperusahaan otomatis"
+
+#. module: erb_intercompany
+#: model:ir.model.fields,field_description:erb_intercompany.field_erb_intercompany_rule__name
+msgid "Name"
+msgstr "Nama"
+
+#. module: erb_intercompany
+#: model:ir.model.fields,field_description:erb_intercompany.field_erb_intercompany_rule__enabled
+msgid "Enabled"
+msgstr "Aktif"
+
+#. module: erb_intercompany
+#: model:ir.model.fields,field_description:erb_intercompany.field_erb_intercompany_rule__source_company_id
+msgid "Source Company"
+msgstr "Perusahaan penerbit"
+
+#. module: erb_intercompany
+#: model:ir.model.fields,field_description:erb_intercompany.field_erb_intercompany_rule__target_company_id
+msgid "Target Company"
+msgstr "Perusahaan pembeli"
+
+#. module: erb_intercompany
+#: model:ir.model.fields,field_description:erb_intercompany.field_erb_intercompany_rule__purchase_journal_id
+msgid "Purchase Journal"
+msgstr "Jurnal pembelian"
+
+#. module: erb_intercompany
+#: model:ir.model.fields,field_description:erb_intercompany.field_erb_intercompany_rule__expense_account_id
+msgid "Expense Account"
+msgstr "Akun beban"
+
+#. module: erb_intercompany
+#: model_terms:ir.ui.view,arch_db:erb_intercompany.erb_ic_rule_form
+msgid "Posting a positive untaxed service invoice creates one draft bill. The user must be authorized for both companies. Finance posts the bill separately."
+msgstr "Pencatatan faktur jasa bernilai positif tanpa pajak membuat satu draf tagihan. Pengguna harus memiliki akses ke kedua perusahaan. Finance mencatat tagihan secara terpisah."

@@ -1,0 +1,129 @@
+{
+  "name": "accounting-odoo",
+  "services": {
+    "postgres": {
+      "image": "postgres@sha256:cc4e2396139bef278ab10859a6c70354cdf388d845381a01ca0aadce12f104c0",
+      "restart": "no",
+      "mem_limit": "1g",
+      "cpus": 1,
+      "environment": {
+        "POSTGRES_DB": "${ODOO_DB_NAME}",
+        "POSTGRES_USER": "${ODOO_DB_USER}",
+        "POSTGRES_PASSWORD": "${ODOO_DB_PASSWORD}"
+      },
+      "volumes": [
+        "postgres:/var/lib/postgresql/data"
+      ],
+      "healthcheck": {
+        "test": [
+          "CMD-SHELL",
+          "pg_isready -U ${ODOO_DB_USER} -d ${ODOO_DB_NAME}"
+        ],
+        "interval": "5s",
+        "timeout": "5s",
+        "retries": 20
+      }
+    },
+    "configurator": {
+      "image": "sha256:24e67e9cf6a64e35beaceddf57b4222a749eddbb9df59f86197e0c55ec8bf49e",
+      "logging": {
+        "driver": "json-file",
+        "options": {
+          "max-size": "10m",
+          "max-file": "3"
+        }
+      },
+      "user": "0:0",
+      "entrypoint": [
+        "python3",
+        "-c",
+        "import os,pathlib\np=pathlib.Path('/config/odoo.conf')\np.write_text('[options]\\naddons_path=/usr/lib/python3/dist-packages/odoo/addons,/opt/accounting-addons\\ndata_dir=/var/lib/odoo\\ndb_host=postgres\\ndb_port=5432\\ndb_user='+os.environ['DB_USER']+'\\ndb_password='+os.environ['DB_PASSWORD']+'\\ndb_name='+os.environ['DB_NAME']+'\\ndbfilter=^'+os.environ['DB_NAME']+'$\\nadmin_passwd='+os.environ['MASTER_PASSWORD']+'\\nlist_db=False\\nproxy_mode=True\\nworkers=2\\nmax_cron_threads=1\\ndb_maxconn=32\\nlimit_memory_soft=1073741824\\nlimit_memory_hard=1610612736\\nlimit_time_cpu=120\\nlimit_time_real=240\\nlog_level=warn\\n')\nos.chown(p,100,101);p.chmod(0o600)\n"
+      ],
+      "restart": "no",
+      "mem_limit": "256m",
+      "environment": {
+        "DB_USER": "${ODOO_DB_USER}",
+        "DB_PASSWORD": "${ODOO_DB_PASSWORD}",
+        "DB_NAME": "${ODOO_DB_NAME}",
+        "MASTER_PASSWORD": "${ODOO_MASTER_PASSWORD}"
+      },
+      "volumes": [
+        "config:/config"
+      ]
+    },
+    "init": {
+      "image": "sha256:24e67e9cf6a64e35beaceddf57b4222a749eddbb9df59f86197e0c55ec8bf49e",
+      "logging": {
+        "driver": "json-file",
+        "options": {
+          "max-size": "10m",
+          "max-file": "3"
+        }
+      },
+      "restart": "no",
+      "mem_limit": "2500m",
+      "cpus": 2,
+      "command": [
+        "odoo",
+        "--stop-after-init",
+        "--without-demo=all",
+        "-i",
+        "account,l10n_id,l10n_id_efaktur_coretax,accounting_pdf_reports,erb_intercompany,om_account_accountant,om_account_asset,om_account_bank_statement_import,om_account_budget,om_account_cash_forecast,om_account_check_printing,om_account_daily_reports,om_account_followup,om_account_reconcile,om_currency_rate_update,om_currency_revaluation,om_dynamic_reports,om_excel_reports,om_fiscal_year,om_print_journal_entry,om_recurring_payments,om_report_engine,om_spreadsheet_account,om_spreadsheet_account_asset,om_spreadsheet_account_budget,om_spreadsheet_account_followup"
+      ],
+      "volumes": [
+        "config:/etc/odoo:ro",
+        "filestore:/var/lib/odoo"
+      ],
+      "depends_on": {
+        "postgres": {
+          "condition": "service_healthy"
+        },
+        "configurator": {
+          "condition": "service_completed_successfully"
+        }
+      }
+    },
+    "app": {
+      "image": "sha256:24e67e9cf6a64e35beaceddf57b4222a749eddbb9df59f86197e0c55ec8bf49e",
+      "logging": {
+        "driver": "json-file",
+        "options": {
+          "max-size": "10m",
+          "max-file": "3"
+        }
+      },
+      "restart": "no",
+      "mem_limit": "3g",
+      "cpus": 2,
+      "ports": [
+        "127.0.0.1:18069:8069"
+      ],
+      "volumes": [
+        "config:/etc/odoo:ro",
+        "filestore:/var/lib/odoo"
+      ],
+      "depends_on": {
+        "init": {
+          "condition": "service_completed_successfully"
+        }
+      },
+      "healthcheck": {
+        "test": [
+          "CMD",
+          "python3",
+          "-c",
+          "import urllib.request;urllib.request.urlopen('http://127.0.0.1:8069/web/health',timeout=5)"
+        ],
+        "interval": "20s",
+        "timeout": "10s",
+        "retries": 6,
+        "start_period": "30s"
+      }
+    }
+  },
+  "volumes": {
+    "postgres": {},
+    "filestore": {},
+    "config": {}
+  }
+}
