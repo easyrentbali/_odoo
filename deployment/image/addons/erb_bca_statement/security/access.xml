@@ -1,0 +1,4 @@
+<odoo>
+  <record id="bca_statement_company_rule" model="ir.rule"><field name="name">BCA private statements by native company</field><field name="model_id" ref="model_erb_bca_statement"/><field name="domain_force">[('company_id','in',company_ids)]</field></record>
+  <record id="bca_row_company_rule" model="ir.rule"><field name="name">BCA private rows by native company</field><field name="model_id" ref="model_erb_bca_statement_row"/><field name="domain_force">[('company_id','in',company_ids)]</field></record>
+</odoo>
