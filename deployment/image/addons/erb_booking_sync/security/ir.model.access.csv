@@ -1,0 +1,7 @@
+id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
+sync_company_read,Connector company admission read,model_erb_booking_sync_company,account.group_account_invoice,1,0,0,0
+sync_company_manage,Connector company admission manage,model_erb_booking_sync_company,account.group_account_manager,1,1,1,0
+sync_mapping_read,Booking mapping read,model_erb_booking_sync_mapping,account.group_account_invoice,1,0,0,0
+sync_mapping_manage,Booking mapping manage,model_erb_booking_sync_mapping,account.group_account_manager,1,1,1,0
+sync_operation_read,Booking sync read,model_erb_booking_sync,account.group_account_invoice,1,0,0,0
+sync_operation_create,Booking sync bot create,model_erb_booking_sync,erb_booking_sync.group_sync_bot,1,0,1,0
