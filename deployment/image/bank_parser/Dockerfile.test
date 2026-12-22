@@ -1,0 +1,8 @@
+ARG NATIVE_IMAGE=ghcr.io/easyrentbali/odoo@sha256:0a47484dcae47d6204cc225461d7023c09d90bf29e4c9b35320730b6619af14c
+FROM ${NATIVE_IMAGE}
+USER root
+RUN apt-get update -qq && apt-get install -y --no-install-recommends tesseract-ocr=5.3.4-1build5 tesseract-ocr-eng=1:4.1.0-2 && rm -rf /var/lib/apt/lists/*
+COPY requirements.txt /opt/erb-bank-parser/requirements.txt
+RUN python3 -m venv --without-pip /opt/erb-bank-python && python3 -m pip --python /opt/erb-bank-python/bin/python install --require-hashes --only-binary=:all: -r /opt/erb-bank-parser/requirements.txt && /opt/erb-bank-python/bin/python -c "import pdfplumber, openpyxl, pypdfium2"
+COPY bca.py cli.py LICENSE /opt/erb-bank-parser/
+ENTRYPOINT ["/opt/erb-bank-python/bin/python", "/opt/erb-bank-parser/cli.py"]
