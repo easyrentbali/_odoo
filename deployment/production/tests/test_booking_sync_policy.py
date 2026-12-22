@@ -10,6 +10,13 @@ spec.loader.exec_module(policy)
 
 
 class BookingPolicyTests(unittest.TestCase):
+    def test_legacy_labels_include_gdb_prefixes_and_parent_for_suffix_review(self):
+        for reference in ('32762-2', '32762.2', 'PI 32762', 'INV-32762.3'):
+            with self.subTest(reference=reference):
+                self.assertIn('PI32762', policy.legacy_reference_candidates(reference))
+                self.assertIn('PI 32762', policy.legacy_reference_candidates(reference))
+        self.assertNotIn('32762', policy.legacy_reference_candidates('OTHER-32762'))
+
     def setUp(self):
         self.document = {'sourceId': 'line:uuid', 'reference': '32587-2', 'kind': 'invoice', 'sourceLineIds': ['uuid'],
                          'sourceDate': '2026-12-01', 'currency': 'IDR', 'amountMinor': '12500000', 'currencyDecimals': 2}

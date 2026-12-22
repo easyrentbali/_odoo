@@ -4,7 +4,7 @@ from decimal import Decimal
 import json
 from odoo import api, fields, models, _
 from odoo.exceptions import AccessError, ValidationError
-from .policy import DATABASE, KINDS, document_payload, exact_minor, validate
+from .policy import DATABASE, KINDS, document_payload, exact_minor, validate, legacy_reference_candidates
 
 _internal = ContextVar('erb_booking_sync_internal', default=False)
 
@@ -203,8 +203,16 @@ class BookingSync(models.Model):
                 return {'review_code': 'LEGACY_REVIEW'}
         elif document['kind'] in ('invoice', 'refund'):
             # Candidate search only blocks; it never links or changes imported history.
-            if self.env['account.move'].search_count([('company_id', '=', selected.id), ('state', '!=', 'cancel'), '|',
-                ('invoice_origin', '=', document['reference']), ('ref', '=', document['reference'])], limit=1):
+            labels = legacy_reference_candidates(document['reference'])
+            if self.env['account.move'].search_count([('company_id', '=', selected.id), ('state', '!=', 'cancel'), '|', '|',
+                ('invoice_origin', 'in', labels), ('ref', 'in', labels), ('x_gdb_reference', 'in', labels)], limit=1):
+                return {'review_code': 'LEGACY_REVIEW'}
+            # Imported labels may be formatted differently. A party/date/currency/
+            # amount overlap is ambiguous evidence, not permission to create again.
+            if self.env['account.move'].search_count([('company_id', '=', selected.id), ('state', '!=', 'cancel'),
+                ('x_gdb_reference', '!=', False), ('partner_id', '=', mapping.partner_id.id),
+                ('invoice_date', '=', document['sourceDate']), ('currency_id', '=', mapping.currency_id.id),
+                ('amount_total', '=', float(amount))], limit=1):
                 return {'review_code': 'LEGACY_REVIEW'}
             if mapping.tax_policy != 'explicit_no_tax' or not mapping.income_account_id or selected not in mapping.income_account_id.company_ids or mapping.income_account_id.account_type not in ('income', 'income_other') or mapping.journal_id.type != 'sale':
                 return {'review_code': 'MAPPING_REQUIRED'}
@@ -220,17 +228,21 @@ class BookingSync(models.Model):
                 values['reversed_entry_id'] = mapping.original_move_id.id
             move = self.env['account.move'].with_company(selected).create(values)
         elif document['kind'] == 'payment':
-            if not self._original_matches(mapping, document) or mapping.original_move_id.state != 'posted' or mapping.original_move_id.company_id != selected or mapping.original_move_id.partner_id != mapping.partner_id:
+            if document.get('originalDocumentId') and (not self._original_matches(mapping, document) or mapping.original_move_id.state != 'posted' or mapping.original_move_id.company_id != selected or mapping.original_move_id.partner_id != mapping.partner_id):
                 return {'review_code': 'POSTING_REQUIRED'}
             if mapping.journal_id.type not in ('bank', 'cash') or not mapping.payment_method_line_id or mapping.payment_method_line_id.journal_id != mapping.journal_id or mapping.payment_method_line_id.payment_type != 'inbound':
                 return {'review_code': 'MAPPING_REQUIRED'}
             if self.env['account.payment'].search_count([('company_id', '=', selected.id), ('memo', '=', document['reference'])], limit=1):
                 return {'review_code': 'LEGACY_REVIEW'}
+            if self.env['account.payment'].search_count([('company_id', '=', selected.id), ('move_id.x_gdb_reference', '!=', False),
+                ('state', '!=', 'canceled'), ('partner_id', '=', mapping.partner_id.id), ('date', '=', document['sourceDate']),
+                ('currency_id', '=', mapping.currency_id.id), ('amount', '=', float(amount))], limit=1):
+                return {'review_code': 'LEGACY_REVIEW'}
             payment = self.env['account.payment'].with_company(selected).create({'company_id': selected.id,
                 'journal_id': mapping.journal_id.id, 'payment_method_line_id': mapping.payment_method_line_id.id,
                 'payment_type': 'inbound', 'partner_type': 'customer', 'partner_id': mapping.partner_id.id,
                 'currency_id': mapping.currency_id.id, 'amount': float(amount), 'date': document['sourceDate'],
-                'memo': document['reference'], 'invoice_ids': [(6, 0, mapping.original_move_id.ids)]})
+                'memo': document['reference'], 'invoice_ids': [(6, 0, mapping.original_move_id.ids if document.get('originalDocumentId') else [])]})
         else:
             if not mapping.liability_account_id or not mapping.bank_account_id or mapping.journal_id.type != 'general' or mapping.liability_account_id.account_type not in ('liability_current', 'liability_non_current') or mapping.bank_account_id.account_type != 'asset_cash':
                 return {'review_code': 'MAPPING_REQUIRED'}

@@ -68,3 +68,12 @@ def exact_minor(amount, precision):
     if not value.is_finite() or value != value.to_integral_value():
         raise ValueError('Native monetary precision differs')
     return str(int(value))
+def legacy_reference_candidates(reference):
+    """Possible imported labels only block; they never establish document identity."""
+    compact = re.sub(r'\s+', '', str(reference)).upper()
+    match = re.fullmatch(r'(?:(?:PI|INV)-?)?(\d+)(?:[.-]\d+)?', compact)
+    labels = {str(reference), compact}
+    if match:
+        root = match.group(1)
+        labels.update((root, 'PI' + root, 'PI ' + root, 'INV' + root))
+    return sorted(labels)

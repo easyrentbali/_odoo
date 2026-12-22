@@ -182,6 +182,14 @@ with registry.cursor() as cr:
     assert service.readback(operation, mapping.source_id, '1', DATABASE)['residualMinor'] == str(60000 * 10 ** company.currency_id.decimal_places)
     assert service.create_draft(key, payload, '1', 'a' * 64, DATABASE)['destinationId'] == str(payment.id)
     cases.extend(['separate_native_payment_draft', 'native_payment_post_and_exact_allocation', 'partial_residual', 'existing_payment_reuse'])
+    mapped, payload, key = mapped_document('payment', 'unallocated-receipt', 1234,
+        journal_id=bank_journal.id, payment_method_line_id=method.id)
+    payload.pop('originalDocumentId')
+    created = service.create_draft(key, payload, '1', 'a' * 64, DATABASE)
+    unallocated = env['account.payment'].browse(int(created['destinationId']))
+    assert created['state'] == 'draft' and not unallocated.invoice_ids
+    assert move.amount_residual == 60000
+    cases.append('genuine_unallocated_receipt_draft_without_implicit_allocation')
 
     mapped, payload, key = mapped_document('refund', 'credit-note', 10000, original_move_id=move.id)
     created = service.create_draft(key, payload, '1', 'a' * 64, DATABASE)
@@ -214,6 +222,18 @@ with registry.cursor() as cr:
     assert service.create_draft(key, payload, '1', 'a' * 64, DATABASE)['review_code'] == 'SETTLEMENT_REQUIRED'
     assert all(line.account_id.account_type not in ('income', 'income_other') for line in deposit.line_ids + release.line_ids)
     cases.extend(['deposit_receipt_liability', 'separate_deposit_release', 'deposit_over_release_denial', 'deposit_is_not_revenue'])
+    legacy = env['account.move'].create({'move_type': 'out_invoice', 'company_id': 1, 'journal_id': journal.id,
+        'partner_id': partner.id, 'currency_id': company.currency_id.id, 'invoice_date': '2026-12-01',
+        'date': '2026-12-01', 'x_gdb_reference': 'PI329991', 'ref': 'ISOLATED-GDB-CANDIDATE',
+        'invoice_line_ids': [(0, 0, {'name': 'Isolated legacy duplicate candidate', 'quantity': 1,
+            'price_unit': 31415, 'account_id': accounts.id, 'tax_ids': [(6, 0, [])]})]})
+    before = env['account.move'].search_count([])
+    for suffix, reference, amount in [('legacy-prefix', '329991-2', 27182), ('legacy-party-date', '394000', 31415)]:
+        mapped, payload, key = mapped_document('invoice', suffix, amount)
+        payload['reference'] = reference
+        assert service.create_draft(key, payload, '1', 'a' * 64, DATABASE)['review_code'] == 'LEGACY_REVIEW'
+        assert env['account.move'].search_count([]) == before
+    cases.extend(['gdb_prefix_and_parent_suffix_candidate_blocks', 'gdb_party_date_amount_candidate_blocks'])
     evidence = {'passed': True, 'isolated': True, 'live_financial_writes': False,
         'database': DATABASE, 'cases': cases,
         'operation_key': operation, 'draft_id': move.id}
