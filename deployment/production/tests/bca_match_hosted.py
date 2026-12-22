@@ -106,6 +106,9 @@ def run():
         assert after['payment_count'] == seed['payments_after_seed']
         for move_id in [after['line']['move_id'][0], seed['payment_move_id']]:
             assert round(sum(row['debit'] - row['credit'] for row in after['entries'] if row['move_id'][0] == move_id), 2) == 0
+        call(SESSION, 'click', '[data-filter="reconciled"]')
+        call(SESSION, 'wait', selector); call(SESSION, 'click', selector)
+        call(SESSION, 'wait', '--fn', "!!document.querySelector(" + json.dumps(selector + '.o_selected.o_reconciled') + ") && !!document.querySelector('.o_om_bank_rec_header')")
         receipt['evidence'] = after; receipt['result_screenshot'] = capture('native-match-result')
         receipt['recovered_by_exact_line_readback'] = bool(before['line']['is_reconciled'])
         receipt['passed'] = True; receipt['completed_at'] = datetime.now(timezone.utc).isoformat()

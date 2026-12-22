@@ -1,5 +1,9 @@
 # Accounting deployment tooling
 
+## 1.0.13 — 2026-12-23
+
+Persist the accepted QA startup command in the Deployment after seeding rather than relying on a disposable marker. Verify Ready after pod recreation with database-retained sample sources. Capture the exact accepted transaction under Reconciled after matching, rather than the next unreconciled transaction automatically selected by the native screen. Native financial records and live application images remain unchanged.
+
 ## 1.0.12 — 2026-12-23
 
 - Add capacity-checked isolated hosted BCA QA and a dedicated scoped certificate

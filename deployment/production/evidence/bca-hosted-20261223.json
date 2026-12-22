@@ -53,5 +53,8 @@
       }
     }
   },
-  "retained_failure": "First QA file-storage fixture lost sample sources on pod removal;retained-v2 database-storage fixture passed. Live filestores untouched."
+  "retained_failure": "First QA file-storage fixture lost sample sources on pod removal;retained-v2 database-storage fixture passed. Live filestores untouched.",
+  "qa_ready_after_pod_recreation": true,
+  "accepted_line_captured_under_reconciled": true,
+  "qa_stopped_after_acceptance": true
 }

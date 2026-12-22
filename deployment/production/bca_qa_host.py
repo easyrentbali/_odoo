@@ -142,7 +142,15 @@ def seed():
         if len(rows) != 1:
             raise ValueError('Uncertain fixture seed; read native seed checkpoint before retrying')
         receipt['seed'] = json.loads(rows[0]); receipt['stage'] = 'seeded'; private_json(CHECKPOINT, receipt)
-        k.kubectl(['-n', 'accounting-odoo', 'exec', 'deployment/' + NAME, '--', 'touch', '/var/lib/odoo/.qa-ready'], capture_output=True)
+        # New sources are stored in the isolated DB. Persist the accepted startup
+        # command in the Deployment so a recreated pod needs no ephemeral marker.
+        path = '/apis/apps/v1/namespaces/accounting-odoo/deployments/' + NAME
+        app = k.request(path)
+        template = copy.deepcopy(app['spec']['template'])
+        if len(template['spec']['containers']) != 1 or template['spec']['containers'][0]['image'] != receipt['image']:
+            raise ValueError('QA startup template differs; retain its seed checkpoint')
+        template['spec']['containers'][0]['command'] = ['odoo', '--config=/run/odoo/odoo.conf']
+        k.request(path + '?fieldManager=accounting-zeabur', 'PATCH', {'spec': {'template': template}}, content_type='application/merge-patch+json')
         print('Isolated sample fixture committed; native HTTP process enabled with cron and email disabled')
     finally:
         k.close()
