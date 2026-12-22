@@ -44,6 +44,33 @@ The operation receipts record immutable image/source IDs, restored table counts,
 file hashes, resource identities and actual acceptance results. An image build,
 HTTP success or old trial screenshot does not establish hosted acceptance.
 
+## Isolated BCA hosted qualification
+
+Deployment tooling 1.0.12 adds `bca_qa_host.py` and `bca_qa_seed.py` for a
+separate, least-privilege sample database. Capacity checks retain a 512 MiB
+margin and refuse an existing operation without its checkpoint. The dedicated
+QA certificate issuer preserves the platform issuer's existing selectors.
+Never seed or import reconstructed statements in either live dataset.
+
+Run the hosted checks with the existing private PDF-tool Python environment:
+`tests/bca_hosted.py`, then `tests/bca_match_hosted.py`. All imports and Finance
+matching use native UI controls; RPC helpers admit read methods only. A lost
+response is resolved by the original statement/line readback before any retry.
+The source revision and image digest remain distinct from these test scripts.
+
+QA web assets are disposable; new sample attachments use isolated database
+storage (`ir_attachment.location=db`). Before stopping QA, export its four
+original sources privately, verify their recorded hashes and verify those same
+database bytes after pod deletion. The first file-storage fixture failed that
+retention check; retain its evidence, do not reuse it as a passing result. The
+`retained-v2` fixture and new receipts keep that failure separate.
+
+The December 23 hosted check accepted four formats/36 rows, preserved repeated
+rows, required explicit OCR confirmation and matched an existing Rp1,000,000
+sample receipt with balanced entries and zero duplicate payments. Both live
+applications, original filestores and imported books were unchanged. This does
+not establish genuine live bank reconciliation or booking-sync acceptance.
+
 ## Manual recovery
 
 Keep the entire private `final-backups/<timestamp>/` directory together with its

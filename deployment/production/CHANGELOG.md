@@ -1,5 +1,16 @@
 # Accounting deployment tooling
 
+## 1.0.12 — 2026-12-23
+
+- Add capacity-checked isolated hosted BCA QA and a dedicated scoped certificate
+  issuer without modifying platform solver selectors or live company books.
+- Exercise four-format native UI imports, explicit OCR confirmation and native
+  existing-payment matching, retaining exact-operation readback after uncertain
+  responses and named-browser cleanup.
+- Store new reconstructed sample sources in the isolated database and verify
+  private source hashes survive QA pod deletion. Retain the earlier failed
+  ephemeral-file fixture separately; pin observed live source/image digests.
+
 ## 1.0.0 — 2026-12-21
 
 - Add pinned namespace-scoped Zeabur provisioning and retained storage.

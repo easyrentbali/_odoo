@@ -38,7 +38,7 @@ class Kube:
   self.fds=[]
  def request(self,path,method='GET',body=None,*,missing=False,content_type='application/json',timeout=25):
   if not path.startswith('/') or path.startswith('//') or '#' in path:raise ValueError('Invalid API path')
-  if method!='GET' and not any('/namespaces/'+ns+'/' in path or path.split('?')[0]=='/api/v1/namespaces/'+ns for ns in NAMESPACES) and path.split('?')[0] not in ['/apis/storage.k8s.io/v1/storageclasses/accounting-longhorn-retain','/apis/cert-manager.io/v1/clusterissuers/accounting-dns01']:raise ValueError('Mutation outside owned accounting scope')
+  if method!='GET' and not any('/namespaces/'+ns+'/' in path or path.split('?')[0]=='/api/v1/namespaces/'+ns for ns in NAMESPACES) and path.split('?')[0] not in ['/apis/storage.k8s.io/v1/storageclasses/accounting-longhorn-retain','/apis/cert-manager.io/v1/clusterissuers/accounting-dns01','/apis/cert-manager.io/v1/clusterissuers/accounting-bca-qa-dns01']:raise ValueError('Mutation outside owned accounting scope')
   req=urllib.request.Request(SERVER+path,method=method,data=json.dumps(body).encode() if body is not None else None,headers={'Accept':'application/json','Content-Type':content_type})
   try:
    with self.opener.open(req,timeout=timeout) as r:
