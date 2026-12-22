@@ -130,10 +130,14 @@ class BookingSync(models.Model):
         if not native or native.company_id != self.company_id or native.currency_id.name != document['currency']:
             return {'review_code': 'SOURCE_CHANGED'}
         if payment:
+            if payment.payment_type != 'inbound' or payment.partner_type != 'customer' or payment.partner_id != self.mapping_id.partner_id:
+                return {'review_code': 'SOURCE_CHANGED'}
             amount = payment.amount
             state = 'posted' if payment.move_id.state == 'posted' else 'draft' if payment.state == 'draft' else 'needs_review'
             residual = None
         else:
+            if document['kind'] in ('invoice', 'refund') and (move.partner_id != self.mapping_id.partner_id or move.move_type != ('out_refund' if document['kind'] == 'refund' else 'out_invoice')):
+                return {'review_code': 'SOURCE_CHANGED'}
             amount = move.amount_total if move.is_invoice() else sum(move.line_ids.mapped('debit'))
             state = move.state if move.state in ('draft', 'posted') else 'needs_review'
             residual = move.amount_residual if move.is_invoice() else None
@@ -209,8 +213,8 @@ class BookingSync(models.Model):
             values = {'move_type': 'out_refund' if document['kind'] == 'refund' else 'out_invoice', 'company_id': selected.id,
                 'journal_id': mapping.journal_id.id, 'partner_id': mapping.partner_id.id, 'currency_id': mapping.currency_id.id,
                 'date': document['sourceDate'], 'invoice_date': document['sourceDate'], 'invoice_date_due': document['sourceDate'],
-                'invoice_payment_term_id': False, 'invoice_origin': document['reference'], 'ref': 'ERP sync ' + operation_key,
-                'invoice_line_ids': [(0, 0, {'name': document['reference'], 'quantity': 1, 'price_unit': float(amount),
+                'invoice_payment_term_id': False, 'invoice_origin': document['reference'], 'ref': 'ERP ' + document['reference'],
+                'invoice_line_ids': [(0, 0, {'name': document.get('description') or document['reference'], 'quantity': 1, 'price_unit': float(amount),
                     'account_id': mapping.income_account_id.id, 'tax_ids': [(6, 0, [])]})]}
             if document['kind'] == 'refund':
                 values['reversed_entry_id'] = mapping.original_move_id.id
@@ -248,7 +252,7 @@ class BookingSync(models.Model):
             inbound = document['kind'] == 'deposit_receipt'
             debit, credit = (mapping.bank_account_id, mapping.liability_account_id) if inbound else (mapping.liability_account_id, mapping.bank_account_id)
             move = self.env['account.move'].with_company(selected).create({'move_type': 'entry', 'company_id': selected.id,
-                'journal_id': mapping.journal_id.id, 'date': document['sourceDate'], 'ref': 'ERP deposit ' + operation_key,
+                'journal_id': mapping.journal_id.id, 'date': document['sourceDate'], 'ref': document['reference'] + ' / ' + mapping.partner_id.display_name,
                 'line_ids': [(0, 0, {'name': document['reference'], 'partner_id': mapping.partner_id.id, 'account_id': account.id,
                     'debit': float(amount) if is_debit else 0, 'credit': 0 if is_debit else float(amount)}) for account, is_debit in [(debit, True), (credit, False)]]})
         token = _internal.set(True)

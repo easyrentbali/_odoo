@@ -59,7 +59,7 @@ with registry.cursor() as cr:
     operation = hashlib.sha256(b'isolated-odoo-sync-primary-v1').hexdigest()
     source = {'sourceId': mapping.source_id, 'kind': 'invoice', 'reference': 'ISOLATED-SYNC-PRIMARY', 'sourceLineIds': ['isolated:primary'],
         'sourceDate': '2026-12-01', 'currency': company.currency_id.name, 'currencyDecimals': company.currency_id.decimal_places,
-        'amountMinor': str(100000 * 10 ** company.currency_id.decimal_places)}
+        'amountMinor': str(100000 * 10 ** company.currency_id.decimal_places), 'description': 'Toyota Avanza — BUDI / reconstructed isolated sample'}
     service = env['erb.booking.sync'].with_user(bot)
     assert service.companies(DATABASE) == [{'id': '1', 'name': 'PT EBM'}]
     for changed in [{'amountMinor': '-1'}, {'currencyDecimals': True}, {'sourceDate': '2026-02-30'},
@@ -85,6 +85,7 @@ with registry.cursor() as cr:
     assert replay['destinationId'] == result['destinationId']
     assert service.create_draft(operation, {**source, 'amountMinor': '1'}, '1', 'a' * 64, DATABASE)['review_code'] == 'SOURCE_CHANGED'
     move = env['account.move'].browse(int(result['destinationId']))
+    assert move.invoice_line_ids.name == source['description']
     try:
         with cr.savepoint():
             move.with_user(bot).action_post()

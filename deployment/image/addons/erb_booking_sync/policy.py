@@ -30,6 +30,8 @@ def document_payload(document, source_revision):
         raise ValueError('Invalid document payload')
     identity(document.get('sourceId'))
     identity(document.get('reference'))
+    if document.get('description') is not None and (not isinstance(document['description'], str) or len(document['description']) > 2000):
+        raise ValueError('Source description exceeds the reviewed limit')
     if not re.fullmatch(r'[a-f0-9]{64}', str(source_revision)):
         raise ValueError('Source revision is required')
     kind = document.get('kind')
