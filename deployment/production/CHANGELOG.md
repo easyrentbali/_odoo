@@ -1,5 +1,13 @@
 # Accounting deployment tooling
 
+## 1.0.14 — 2026-12-23
+
+Add a native-shell demonstration mapping helper requiring explicit operator
+company, billed-party, income-account and no-tax evidence. Validate the pinned
+full-GDB target and existing mappings; never overwrite a conflicting mapping or
+create invoices/payments. Qualified on the user-authorized booking33010 source
+identities after fresh matched recovery; private request/readback remains outside Git.
+
 ## 1.0.13 — 2026-12-23
 
 Persist the accepted QA startup command in the Deployment after seeding rather than relying on a disposable marker. Verify Ready after pod recreation with database-retained sample sources. Capture the exact accepted transaction under Reconciled after matching, rather than the next unreconciled transaction automatically selected by the native screen. Native financial records and live application images remain unchanged.
