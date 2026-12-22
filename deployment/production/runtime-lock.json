@@ -9,8 +9,8 @@
     },
     "odoo": {
       "repository": "https://github.com/easyrentbali/odoo",
-      "source_commit": "7b61275b937ae010dd84a966166e995d58d7ef9f",
-      "image": "ghcr.io/easyrentbali/odoo@sha256:0a47484dcae47d6204cc225461d7023c09d90bf29e4c9b35320730b6619af14c"
+      "source_commit": "bfa14d7fe478a4012d977feb84bc7a79bed80859",
+      "image": "ghcr.io/easyrentbali/odoo@sha256:7d88c04c15616f20cc22a6adf6ed6cbb1d66e0ba2d19bd618a5d16e17773afde"
     }
   },
   "frontend_image": "docker.io/library/nginx@sha256:5616878291a2eed594aee8db4dade5878cf7edcb475e59193904b198d9b830de",
