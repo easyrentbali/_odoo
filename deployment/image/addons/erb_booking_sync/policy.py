@@ -37,6 +37,8 @@ def document_payload(document, source_revision):
     kind = document.get('kind')
     if kind not in KINDS:
         raise ValueError('Invalid document kind')
+    if document.get('refundMode') is not None and (kind != 'refund' or document['refundMode'] not in ('cash', 'credit_note')):
+        raise ValueError('Invalid refund classification')
     raw_date = document.get('sourceDate', '')
     if date.fromisoformat(raw_date).isoformat() != raw_date:
         raise ValueError('Invalid accounting date')

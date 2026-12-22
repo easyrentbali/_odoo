@@ -117,7 +117,7 @@ class BookingSync(models.Model):
             return False
         original = self.search([('company_id', '=', mapping.company_id.id), ('source_id', '=', source_id)], limit=2)
         if original:
-            return len(original) == 1 and original.move_id == mapping.original_move_id
+            return len(original) == 1 and (original.move_id or original.payment_id.move_id) == mapping.original_move_id
         return self._imported_move_matches(mapping.original_move_id, source_id, mapping.legacy_source_sha256)
 
     def _result(self):
@@ -130,7 +130,8 @@ class BookingSync(models.Model):
         if not native or native.company_id != self.company_id or native.currency_id.name != document['currency']:
             return {'review_code': 'SOURCE_CHANGED'}
         if payment:
-            if payment.payment_type != 'inbound' or payment.partner_type != 'customer' or payment.partner_id != self.mapping_id.partner_id:
+            expected_direction = 'outbound' if document.get('refundMode') == 'cash' else 'inbound'
+            if payment.payment_type != expected_direction or payment.partner_type != 'customer' or payment.partner_id != self.mapping_id.partner_id:
                 return {'review_code': 'SOURCE_CHANGED'}
             amount = payment.amount
             state = 'posted' if payment.move_id.state == 'posted' else 'draft' if payment.state == 'draft' else 'needs_review'
@@ -201,7 +202,7 @@ class BookingSync(models.Model):
                 return {'review_code': 'LEGACY_REVIEW'}
             if document['kind'] == 'payment':
                 return {'review_code': 'LEGACY_REVIEW'}
-        elif document['kind'] in ('invoice', 'refund'):
+        elif document['kind'] == 'invoice' or document['kind'] == 'refund' and document.get('refundMode') != 'cash':
             # Candidate search only blocks; it never links or changes imported history.
             labels = legacy_reference_candidates(document['reference'])
             if self.env['account.move'].search_count([('company_id', '=', selected.id), ('state', '!=', 'cancel'), '|', '|',
@@ -227,11 +228,26 @@ class BookingSync(models.Model):
             if document['kind'] == 'refund':
                 values['reversed_entry_id'] = mapping.original_move_id.id
             move = self.env['account.move'].with_company(selected).create(values)
-        elif document['kind'] == 'payment':
+        elif document['kind'] == 'payment' or document['kind'] == 'refund' and document.get('refundMode') == 'cash':
+            cash_refund = document.get('refundMode') == 'cash'
             if document.get('originalDocumentId') and (not self._original_matches(mapping, document) or mapping.original_move_id.state != 'posted' or mapping.original_move_id.company_id != selected or mapping.original_move_id.partner_id != mapping.partner_id):
                 return {'review_code': 'POSTING_REQUIRED'}
-            if mapping.journal_id.type not in ('bank', 'cash') or not mapping.payment_method_line_id or mapping.payment_method_line_id.journal_id != mapping.journal_id or mapping.payment_method_line_id.payment_type != 'inbound':
+            direction = 'outbound' if cash_refund else 'inbound'
+            if mapping.journal_id.type not in ('bank', 'cash') or not mapping.payment_method_line_id or mapping.payment_method_line_id.journal_id != mapping.journal_id or mapping.payment_method_line_id.payment_type != direction:
                 return {'review_code': 'MAPPING_REQUIRED'}
+            if cash_refund:
+                self.env.cr.execute('SELECT id FROM account_move WHERE id=%s FOR UPDATE', (mapping.original_move_id.id,))
+                original_payment = self.env['account.payment'].search([('move_id', '=', mapping.original_move_id.id),
+                    ('company_id', '=', selected.id), ('partner_id', '=', mapping.partner_id.id), ('payment_type', '=', 'inbound'),
+                    ('currency_id', '=', mapping.currency_id.id)], limit=2)
+                if len(original_payment) != 1 or original_payment.move_id.state != 'posted':
+                    return {'review_code': 'SETTLEMENT_REQUIRED'}
+                refunds = self.search([('company_id', '=', selected.id), ('kind', '=', 'refund'),
+                    ('mapping_id.original_move_id', '=', mapping.original_move_id.id)])
+                reserved = sum(Decimal(row.source_payload['amountMinor']).scaleb(-row.source_payload['currencyDecimals'])
+                    for row in refunds if row.source_payload.get('refundMode') == 'cash' and row.payment_id and row.payment_id.state not in ('canceled', 'rejected'))
+                if amount + reserved > Decimal(str(original_payment.amount)):
+                    return {'review_code': 'SETTLEMENT_REQUIRED'}
             if self.env['account.payment'].search_count([('company_id', '=', selected.id), ('memo', '=', document['reference'])], limit=1):
                 return {'review_code': 'LEGACY_REVIEW'}
             if self.env['account.payment'].search_count([('company_id', '=', selected.id), ('move_id.x_gdb_reference', '!=', False),
@@ -240,9 +256,9 @@ class BookingSync(models.Model):
                 return {'review_code': 'LEGACY_REVIEW'}
             payment = self.env['account.payment'].with_company(selected).create({'company_id': selected.id,
                 'journal_id': mapping.journal_id.id, 'payment_method_line_id': mapping.payment_method_line_id.id,
-                'payment_type': 'inbound', 'partner_type': 'customer', 'partner_id': mapping.partner_id.id,
+                'payment_type': direction, 'partner_type': 'customer', 'partner_id': mapping.partner_id.id,
                 'currency_id': mapping.currency_id.id, 'amount': float(amount), 'date': document['sourceDate'],
-                'memo': document['reference'], 'invoice_ids': [(6, 0, mapping.original_move_id.ids if document.get('originalDocumentId') else [])]})
+                'memo': document['reference'], 'invoice_ids': [(6, 0, mapping.original_move_id.ids if document.get('originalDocumentId') and not cash_refund else [])]})
         else:
             if not mapping.liability_account_id or not mapping.bank_account_id or mapping.journal_id.type != 'general' or mapping.liability_account_id.account_type not in ('liability_current', 'liability_non_current') or mapping.bank_account_id.account_type != 'asset_cash':
                 return {'review_code': 'MAPPING_REQUIRED'}

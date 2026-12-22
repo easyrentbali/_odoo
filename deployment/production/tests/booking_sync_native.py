@@ -190,6 +190,24 @@ with registry.cursor() as cr:
     assert created['state'] == 'draft' and not unallocated.invoice_ids
     assert move.amount_residual == 60000
     cases.append('genuine_unallocated_receipt_draft_without_implicit_allocation')
+    outbound = bank_journal.outbound_payment_method_line_ids.filtered(lambda method: method.code == 'manual')[:1]
+    assert outbound; outbound.payment_account_id = bank
+    refund_map, payload, key = mapped_document('refund', 'cash-refund', 1234,
+        journal_id=bank_journal.id, payment_method_line_id=outbound.id, original_move_id=payment.move_id.id)
+    payload.update(refundMode='cash', originalDocumentId='isolated:line:partial-payment')
+    residual_before = move.amount_residual
+    created = service.create_draft(key, payload, '1', 'a' * 64, DATABASE)
+    cash_refund = env['account.payment'].browse(int(created['destinationId']))
+    assert created['state'] == 'draft' and cash_refund.payment_type == 'outbound' and not cash_refund.invoice_ids
+    cash_refund.action_post()
+    assert move.amount_residual == residual_before
+    assert service.readback(key, payload['sourceId'], '1', DATABASE)['state'] == 'posted'
+    assert sum(cash_refund.move_id.line_ids.mapped('debit')) == sum(cash_refund.move_id.line_ids.mapped('credit'))
+    mapped, too_much, other_key = mapped_document('refund', 'cash-over-refund', 39000,
+        journal_id=bank_journal.id, payment_method_line_id=outbound.id, original_move_id=payment.move_id.id)
+    too_much.update(refundMode='cash', originalDocumentId='isolated:line:partial-payment')
+    assert service.create_draft(other_key, too_much, '1', 'a' * 64, DATABASE)['review_code'] == 'SETTLEMENT_REQUIRED'
+    cases.extend(['separate_cash_refund_preserves_invoice', 'native_outbound_refund_readback', 'cash_over_refund_denial'])
 
     mapped, payload, key = mapped_document('refund', 'credit-note', 10000, original_move_id=move.id)
     created = service.create_draft(key, payload, '1', 'a' * 64, DATABASE)

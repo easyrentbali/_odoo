@@ -43,10 +43,12 @@ class BookingPolicyTests(unittest.TestCase):
                  {'amountMinor': '0'}, {'currencyDecimals': True}, {'sourceId': 'bad\nidentity'},
                  {'amountMinor': '9007199254740992'}, {'sourceLineIds': []}, {'sourceLineIds': ['x', 'x']},
                  {'kind': 'payment'}, {'kind': 'refund', 'recordedSettlementId': 'payment-1'}]
+        cases.extend([{'refundMode': 'cash'}, {'kind': 'refund', 'refundMode': 'unknown'}])
         for changed in cases:
             with self.subTest(changed=changed), self.assertRaises((ValueError, TypeError)):
                 policy.document_payload({**self.document, **changed}, 'a' * 64)
         policy.document_payload({**self.document, 'kind': 'refund', 'recordedSettlementId': 'payment-1', 'originalDocumentId': 'original'}, 'a' * 64)
+        policy.document_payload({**self.document, 'kind': 'refund', 'refundMode': 'cash', 'recordedSettlementId': 'payment-1', 'originalDocumentId': 'original'}, 'a' * 64)
 
 
 if __name__ == '__main__':
