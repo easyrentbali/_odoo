@@ -144,7 +144,7 @@ class BookingSync(models.Model):
         if str(native.date) != document['sourceDate'] or exact_minor(amount, document['currencyDecimals']) != document['amountMinor']:
             return {'review_code': 'SOURCE_CHANGED'}
         result = {'operationKey': self.operation_key, 'sourceId': self.source_id, 'state': state,
-                  'destinationId': str(native.id), 'destinationUrl': 'https://odoo.intra.easyrentbali.com/odoo/' + native._name + '/' + str(native.id),
+                  'destinationId': str(native.id), 'destinationUrl': 'https://odoo.intra.easyrentbali.com/full-data-document/' + native._name + '/' + str(native.id) + '/' + str(self.company_id.id),
                   'amountMinor': document['amountMinor'], 'currency': document['currency']}
         if residual is not None:
             result['residualMinor'] = exact_minor(residual, document['currencyDecimals'])

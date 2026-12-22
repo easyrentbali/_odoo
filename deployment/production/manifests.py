@@ -46,6 +46,10 @@ server {
  location = / {return 302 /web/login?db=accounting_full_gdb_20261218;}
  location = /full-data {return 302 /web/session/logout?redirect=%2Fweb%2Flogin%3Fdb%3Daccounting_full_gdb_20261218;}
  location = /original-trial {return 302 /web/session/logout?redirect=%2Fweb%2Flogin%3Fdb%3Daccounting_trial;}
+ location ~ ^/full-data-document/(?<sync_model>account[.]move|account[.]payment)/(?<sync_document>[1-9][0-9]*)/(?<sync_company>[1-9][0-9]*)$ {
+  add_header Set-Cookie "cids=$sync_company; Path=/; Secure; SameSite=Lax" always;
+  return 302 /web/session/logout?redirect=%2Fweb%2Flogin%3Fdb%3Daccounting_full_gdb_20261218%26redirect%3D%252Fodoo%252F$sync_model%252F$sync_document;
+ }
  location = /web/login {if ($accounting_default_db) {return 302 /web/login?db=accounting_full_gdb_20261218;}proxy_pass http://127.0.0.1:8069;proxy_set_header Host $host;proxy_set_header X-Forwarded-Proto https;proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;}
  location /websocket {proxy_pass http://127.0.0.1:8072;proxy_http_version 1.1;proxy_set_header Upgrade $http_upgrade;proxy_set_header Connection "upgrade";proxy_set_header Host $host;proxy_set_header X-Forwarded-Proto https;}
  location / {proxy_pass http://127.0.0.1:8069;proxy_read_timeout 240s;proxy_set_header Host $host;proxy_set_header X-Forwarded-Proto https;proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;}

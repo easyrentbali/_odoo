@@ -81,6 +81,7 @@ with registry.cursor() as cr:
     assert service.readback(operation, mapping.source_id, '1', DATABASE) is None
     result = service.create_draft(operation, source, '1', 'a' * 64, DATABASE)
     assert result['state'] == 'draft' and result['amountMinor'] == source['amountMinor']
+    assert result['destinationUrl'].startswith('https://odoo.intra.easyrentbali.com/full-data-document/account.move/')
     replay = service.create_draft(operation, source, '1', 'a' * 64, DATABASE)
     assert replay['destinationId'] == result['destinationId']
     assert service.create_draft(operation, {**source, 'amountMinor': '1'}, '1', 'a' * 64, DATABASE)['review_code'] == 'SOURCE_CHANGED'
