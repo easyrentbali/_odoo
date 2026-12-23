@@ -25,3 +25,7 @@ no database, journal metadata or financial records changed.
 ## Source maintenance 1.0.0-branches.1 /2026-12-23
 
 Preserve original Easy Rent history in a recovery tag, integrate the matching upstream release without force pushing, and establish main through a reviewable sync/BCA source PR. Runtime images and financial data are not upgraded. See BRANCH-POLICY.md for exact integration source and qualification limits.
+
+## Source maintenance 1.1.0-default.1 /2026-12-23
+
+Set main to upstream 20.0 plus the complete Easy Rent main history. The deployed Odoo19 branch and image remain available pending schema/addon migration qualification. The integration merge uses upstream20 and the prior Easy Rent main as parents; all custom source stays in deployment/.
