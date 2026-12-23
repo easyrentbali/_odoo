@@ -21,3 +21,7 @@ Pause both destination ERP schedulers without changing native database preferenc
 Verify full GDB visibility through the native Accounting dashboard and customer
 invoice menus. Document the retained legacy journal labels and PT EBM selection;
 no database, journal metadata or financial records changed.
+
+## Source maintenance 1.0.0-branches.1 /2026-12-23
+
+Preserve original Easy Rent history in a recovery tag, integrate the matching upstream release without force pushing, and establish main through a reviewable sync/BCA source PR. Runtime images and financial data are not upgraded. See BRANCH-POLICY.md for exact integration source and qualification limits.
