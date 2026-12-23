@@ -29,3 +29,10 @@ Preserve original Easy Rent history in a recovery tag, integrate the matching up
 ## Source maintenance 1.1.0-default.1 /2026-12-23
 
 Set main to upstream 20.0 plus the complete Easy Rent main history. The deployed Odoo19 branch and image remain available pending schema/addon migration qualification. The integration merge uses upstream20 and the prior Easy Rent main as parents; all custom source stays in deployment/.
+
+## Source maintenance 1.2.0-clean.1 /2026-12-23
+
+Create the separate `_odoo` fork from the official `20.0` default and replay the
+24 Easy Rent-authored commits as a linear, zero-behind branch. Keep the prior
+`odoo` fork and deployed Odoo 19 runtime unchanged. Open this source for review
+against `20.0`; no runtime or database migration is implied.
