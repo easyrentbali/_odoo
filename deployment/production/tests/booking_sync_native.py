@@ -129,6 +129,21 @@ with registry.cursor() as cr:
         env['account.move'].browse(int(created['destinationId'])).action_post()
         assert service.readback(key, payload['sourceId'], '1', DATABASE)['state'] == 'posted'
     cases.append('primary_and_multiple_suffixes')
+    # Numeric primary/suffix labels must not collide with our own exact
+    # connector records, while the legacy parent-prefix checks below stay active.
+    family = []
+    for suffix, reference in [('numeric-primary', '938501'), ('numeric-one', '938501-1'), ('numeric-two', '938501-2')]:
+        mapped, payload, key = mapped_document('invoice', suffix, 23000)
+        payload['reference'] = reference
+        result = service.create_draft(key, payload, '1', 'b' * 64, DATABASE)
+        assert result['state'] == 'draft', result
+        family.append((mapped, payload, key, result))
+    assert len({row[3]['destinationId'] for row in family}) == 3
+    assert all(service.readback(row[2], row[1]['sourceId'], '1', DATABASE)['destinationId'] == row[3]['destinationId'] for row in family)
+    mapped, overlap, key = mapped_document('invoice', 'numeric-overlap', 23000)
+    overlap['reference'] = '938501-3'; overlap['sourceLineIds'] = family[0][1]['sourceLineIds']
+    assert service.create_draft(key, overlap, '1', 'b' * 64, DATABASE)['review_code'] == 'LEGACY_REVIEW'
+    cases.extend(['numeric_primary_two_suffixes_distinct_owned_records', 'owned_parent_overlapping_lines_blocked'])
 
     unused_map, guard_source, guard_key = mapped_document('invoice', 'review-guards', 5000)
     unused_map.reviewed = False

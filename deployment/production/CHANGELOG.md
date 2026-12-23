@@ -1,5 +1,12 @@
 # Accounting deployment tooling
 
+## 1.0.15 — 2026-12-23
+
+Distinguish an exact, verified connector-created sibling invoice from an
+unowned/imported legacy parent-label candidate. Preserve blocks for imported
+provenance, repeated references/source IDs, overlapping source lines and changed
+native results. Add numeric primary/two-suffix native regression cases.
+
 ## 1.0.14 — 2026-12-23
 
 Add a native-shell demonstration mapping helper requiring explicit operator

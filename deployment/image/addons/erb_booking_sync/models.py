@@ -161,6 +161,20 @@ class BookingSync(models.Model):
             return {'review_code': 'LEGACY_REVIEW'}
         return row._result() if row else None
 
+    def _owned_distinct_invoice(self, candidate, document):
+        """A verified separate connector invoice is not an imported legacy match."""
+        if candidate.x_gdb_reference or document['kind'] != 'invoice':
+            return False
+        owned = self.search([('move_id', '=', candidate.id), ('company_id', '=', candidate.company_id.id), ('kind', '=', 'invoice')], limit=2)
+        if len(owned) != 1 or owned.mapping_id.legacy_move_id or owned.mapping_id.legacy_payment_id:
+            return False
+        original = owned.source_payload
+        if original.get('reference') == document['reference'] or original.get('sourceId') == document['sourceId']:
+            return False
+        first, second = set(original.get('sourceLineIds', [])), set(document['sourceLineIds'])
+        result = owned._result()
+        return bool(first and second and first.isdisjoint(second) and result.get('state') in ('draft', 'posted') and not result.get('review_code'))
+
     @api.model
     def create_draft(self, operation_key, document, company, source_revision, expected_database):
         validate(operation_key, document.get('sourceId'), company, expected_database, self.env.cr.dbname)
@@ -205,8 +219,9 @@ class BookingSync(models.Model):
         elif document['kind'] == 'invoice' or document['kind'] == 'refund' and document.get('refundMode') != 'cash':
             # Candidate search only blocks; it never links or changes imported history.
             labels = legacy_reference_candidates(document['reference'])
-            if self.env['account.move'].search_count([('company_id', '=', selected.id), ('state', '!=', 'cancel'), '|', '|',
-                ('invoice_origin', 'in', labels), ('ref', 'in', labels), ('x_gdb_reference', 'in', labels)], limit=1):
+            candidates = self.env['account.move'].search([('company_id', '=', selected.id), ('state', '!=', 'cancel'), '|', '|',
+                ('invoice_origin', 'in', labels), ('ref', 'in', labels), ('x_gdb_reference', 'in', labels)], limit=51)
+            if len(candidates) > 50 or any(not self._owned_distinct_invoice(candidate, document) for candidate in candidates):
                 return {'review_code': 'LEGACY_REVIEW'}
             # Imported labels may be formatted differently. A party/date/currency/
             # amount overlap is ambiguous evidence, not permission to create again.
