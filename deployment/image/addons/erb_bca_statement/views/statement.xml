@@ -1,0 +1,19 @@
+<odoo>
+  <record id="bca_statement_list" model="ir.ui.view"><field name="name">erb.bca.statement.list</field><field name="model">erb.bca.statement</field><field name="arch" type="xml"><list delete="false"><field name="filename"/><field name="company_id"/><field name="journal_id"/><field name="period_start"/><field name="period_end"/><field name="status"/><field name="is_sample"/></list></field></record>
+  <record id="bca_statement_form" model="ir.ui.view"><field name="name">erb.bca.statement.form</field><field name="model">erb.bca.statement</field><field name="arch" type="xml"><form delete="false"><header>
+    <button name="action_parse" type="object" string="Parse / validasi ulang" class="btn-primary" invisible="status=='imported'"/>
+    <button name="action_import" type="object" string="Impor baris terpilih" invisible="status!='ready'"/>
+    <button name="action_open_transactions" type="object" string="Buka hasil / pencocokan Finance" invisible="status!='imported'"/>
+    <field name="status" widget="statusbar" statusbar_visible="draft,review,ready,imported"/>
+  </header><sheet>
+    <group string="Sumber privat dan rekening"><field name="company_id"/><field name="journal_id"/><field name="filename"/><field name="source_file" filename="filename"/><field name="format"/><field name="account_number"/><field name="account_verified"/><field name="is_sample"/><field name="genuine_evidence_reference" invisible="is_sample"/></group>
+    <group string="Periode dan pemetaan angka"><field name="period_start"/><field name="period_end"/><field name="number_format"/><field name="opening_balance"/><field name="closing_balance"/><field name="unmarked_credit"/></group>
+    <field name="issues" invisible="not issues"/><field name="overlap_names" invisible="not overlap_names"/><field name="acknowledge_overlap" invisible="not overlap_names"/>
+    <notebook><page string="Review setiap baris"><field name="row_ids"><list editable="bottom" create="false" delete="false"><field name="selected"/><field name="date"/><field name="description"/><field name="direction"/><field name="amount"/><field name="balance"/><field name="page"/><field name="source_rows"/><field name="ocr"/><field name="ocr_confidence"/><field name="ocr_confirmed"/><field name="errors"/><field name="native_line_id"/></list></field></page>
+    <page string="Koreksi terverifikasi"><p>Periksa sel pada file asli. Koreksi menggunakan ID baris sumber; file dan nilai awal tetap disimpan. Parse ulang setelah koreksi. Setiap baris OCR yang dipilih memerlukan konfirmasi manusia.</p><field name="corrections_json" widget="ace"/><field name="summary_corrections_json" widget="ace"/></page>
+    <page string="Jejak sumber"><field name="source_sha256"/><field name="review_revision"/><field name="result_json"/></page></notebook>
+    <p>Impor mutasi tidak membuat pembayaran kedua, tidak mencocokkan bank secara otomatis, dan tidak menghapus selisih. Pilih pembayaran yang sudah ada melalui pencocokan Finance. Sampel hanya untuk database uji terisolasi.</p>
+  </sheet></form></field></record>
+  <record id="bca_statement_action" model="ir.actions.act_window"><field name="name">Review e-Statement BCA</field><field name="res_model">erb.bca.statement</field><field name="view_mode">list,form</field></record>
+  <menuitem id="bca_statement_menu" name="Review e-Statement BCA" parent="account.menu_finance" action="bca_statement_action" sequence="95" groups="account.group_account_invoice"/>
+</odoo>

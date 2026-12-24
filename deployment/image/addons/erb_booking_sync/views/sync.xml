@@ -1,0 +1,35 @@
+<odoo>
+  <record id="sync_mapping_list" model="ir.ui.view">
+    <field name="name">erb.booking.sync.mapping.list</field><field name="model">erb.booking.sync.mapping</field>
+    <field name="arch" type="xml"><list><field name="company_id"/><field name="source_id"/><field name="kind"/><field name="partner_id"/><field name="reviewed"/><field name="evidence_reference"/></list></field>
+  </record>
+  <record id="sync_mapping_form" model="ir.ui.view">
+    <field name="name">erb.booking.sync.mapping.form</field><field name="model">erb.booking.sync.mapping</field>
+    <field name="arch" type="xml"><form><sheet>
+      <group string="Identitas sumber dan persetujuan Finance"><field name="company_id"/><field name="source_id"/><field name="kind"/><field name="reviewed"/><field name="evidence_reference"/></group>
+      <group string="Pemetaan wajib — jangan menebak pajak atau kurs"><field name="partner_id"/><field name="journal_id"/><field name="currency_id"/><field name="tax_policy"/><field name="income_account_id"/><field name="payment_method_line_id"/><field name="liability_account_id"/><field name="bank_account_id"/><field name="original_move_id"/></group>
+      <group string="Tautan GDB yang diverifikasi, bukan hanya nomor invoice"><field name="legacy_move_id"/><field name="legacy_payment_id"/><field name="legacy_operation_id"/><field name="legacy_source_sha256"/></group>
+    </sheet></form></field>
+  </record>
+  <record id="sync_operation_list" model="ir.ui.view">
+    <field name="name">erb.booking.sync.list</field><field name="model">erb.booking.sync</field>
+    <field name="arch" type="xml"><list create="false" delete="false"><field name="company_id"/><field name="source_reference"/><field name="kind"/><field name="move_id"/><field name="payment_id"/><field name="source_revision"/></list></field>
+  </record>
+  <record id="sync_operation_form" model="ir.ui.view">
+    <field name="name">erb.booking.sync.form</field><field name="model">erb.booking.sync</field>
+    <field name="arch" type="xml"><form create="false" edit="false" delete="false"><sheet><group>
+      <field name="company_id"/><field name="source_reference"/><field name="source_id"/><field name="kind"/><field name="move_id"/><field name="payment_id"/><field name="mapping_id"/><field name="source_revision"/><field name="operation_key"/>
+    </group></sheet></form></field>
+  </record>
+  <record id="sync_company_list" model="ir.ui.view">
+    <field name="name">erb.booking.sync.company.list</field><field name="model">erb.booking.sync.company</field>
+    <field name="arch" type="xml"><list editable="bottom" delete="false"><field name="company_id"/><field name="enabled"/></list></field>
+  </record>
+  <record id="sync_mapping_action" model="ir.actions.act_window"><field name="name">Pemetaan sinkron ERP</field><field name="res_model">erb.booking.sync.mapping</field><field name="view_mode">list,form</field></record>
+  <record id="sync_operation_action" model="ir.actions.act_window"><field name="name">Hasil sinkron ERP</field><field name="res_model">erb.booking.sync</field><field name="view_mode">list,form</field></record>
+  <record id="sync_company_action" model="ir.actions.act_window"><field name="name">Aktivasi perusahaan ERP</field><field name="res_model">erb.booking.sync.company</field><field name="view_mode">list,form</field></record>
+  <menuitem id="sync_menu" name="Sinkron ERP" parent="account.menu_finance" sequence="90" groups="account.group_account_invoice"/>
+  <menuitem id="sync_results_menu" name="Hasil sinkron" parent="sync_menu" action="sync_operation_action" sequence="10"/>
+  <menuitem id="sync_mapping_menu" name="Pemetaan Finance" parent="sync_menu" action="sync_mapping_action" sequence="20" groups="account.group_account_manager"/>
+  <menuitem id="sync_admission_menu" name="Aktivasi perusahaan" parent="sync_menu" action="sync_company_action" sequence="30" groups="account.group_account_manager"/>
+</odoo>

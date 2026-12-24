@@ -1,0 +1,60 @@
+{
+  "scope": "Odoo isolated hosted BCA QA;not live company books",
+  "database": "accounting_bca_qa_20261223_hosted",
+  "origin": "https://bca-qa-odoo.intra.easyrentbali.com",
+  "image": "ghcr.io/easyrentbali/odoo@sha256:9f19dea944d07f407d4cf196cf77ce96e15e59d187e87673ef3f6be4e2a289f3",
+  "image_source": "4138185bb31f191348f95ddb09155e3c4a30e9fa",
+  "cases": [
+    "native_finance_login",
+    "normal_accounting_bank_review_menu",
+    "csv_native_ui_import",
+    "csv_provenance_balances_repeated_rows",
+    "csv_no_duplicate_payment",
+    "xlsx_native_ui_import",
+    "xlsx_provenance_balances_repeated_rows",
+    "xlsx_no_duplicate_payment",
+    "pdf-text_native_ui_import",
+    "pdf-text_provenance_balances_repeated_rows",
+    "pdf-text_no_duplicate_payment",
+    "pdf-scan_native_ui_import",
+    "pdf-scan_provenance_balances_repeated_rows",
+    "pdf-scan_no_duplicate_payment",
+    "native existing receipt reconciliation",
+    "balanced bank/payment ledger",
+    "zero new payment",
+    "four original sources persist after QA pod deletion"
+  ],
+  "formats": 4,
+  "native_rows": 36,
+  "matching_amount": 1000000,
+  "payment_count_unchanged": true,
+  "source_retention_verified": true,
+  "sources_private": true,
+  "financial_writes_live": false,
+  "browser_cleanup": {
+    "import": {
+      "session": "bca-odoo-browser-20261223",
+      "tracked": 15,
+      "survivors": [],
+      "after_vault_delete": {
+        "session": "bca-odoo-browser-20261223",
+        "tracked": 1,
+        "survivors": []
+      }
+    },
+    "matching": {
+      "session": "bca-odoo-browser-20261223",
+      "tracked": 18,
+      "survivors": [],
+      "after_vault_delete": {
+        "session": "bca-odoo-browser-20261223",
+        "tracked": 1,
+        "survivors": []
+      }
+    }
+  },
+  "retained_failure": "First QA file-storage fixture lost sample sources on pod removal;retained-v2 database-storage fixture passed. Live filestores untouched.",
+  "qa_ready_after_pod_recreation": true,
+  "accepted_line_captured_under_reconciled": true,
+  "qa_stopped_after_acceptance": true
+}

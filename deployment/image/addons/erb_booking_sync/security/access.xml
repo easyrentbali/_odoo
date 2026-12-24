@@ -1,0 +1,21 @@
+<odoo>
+  <record id="group_sync_bot" model="res.groups">
+    <field name="name">ERP booking connector: drafts only</field>
+    <field name="implied_ids" eval="[(4, ref('account.group_account_invoice'))]"/>
+  </record>
+  <record id="sync_company_rule" model="ir.rule">
+    <field name="name">Connector company admission by native company</field>
+    <field name="model_id" ref="model_erb_booking_sync_company"/>
+    <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+  </record>
+  <record id="sync_mapping_rule" model="ir.rule">
+    <field name="name">Booking mappings by native company</field>
+    <field name="model_id" ref="model_erb_booking_sync_mapping"/>
+    <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+  </record>
+  <record id="sync_operation_rule" model="ir.rule">
+    <field name="name">Booking sync operations by native company</field>
+    <field name="model_id" ref="model_erb_booking_sync"/>
+    <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+  </record>
+</odoo>
